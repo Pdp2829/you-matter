@@ -1,0 +1,36 @@
+# Java / Maven build output
+target/
+*.class
+*.war
+*.ear
+
+# Local Tomcat (shipped separately in GitHub Releases)
+tomcat/
+
+# Local databases (contain user data)
+*.mv.db
+*.trace.db
+data/
+
+# Logs and temporary files
+*.log
+*.tmp
+hs_err_pid*
+
+# Secrets
+.env
+.env.*
+
+# Archives
+*.zip
+
+# IDE and OS files
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+nbproject/
+.DS_Store
+Thumbs.db
