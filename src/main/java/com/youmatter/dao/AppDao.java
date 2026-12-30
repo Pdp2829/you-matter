@@ -1,0 +1,23 @@
+package com.youmatter.dao;
+import com.youmatter.config.Db; import java.sql.*; import java.util.*;
+public class AppDao {
+ public long register(String name,String email,String hash,String age)throws SQLException{try(Connection c=Db.get();PreparedStatement p=c.prepareStatement("INSERT INTO users(full_name,email,password_hash,age_group) VALUES(?,?,?,?)",Statement.RETURN_GENERATED_KEYS)){p.setString(1,name);p.setString(2,email);p.setString(3,hash);p.setString(4,age);p.executeUpdate();try(ResultSet r=p.getGeneratedKeys()){r.next();return r.getLong(1);}}}
+ public Map<String,Object> user(String email)throws SQLException{try(Connection c=Db.get();PreparedStatement p=c.prepareStatement("SELECT * FROM users WHERE email=?")){p.setString(1,email);try(ResultSet r=p.executeQuery()){if(!r.next())return null;Map<String,Object>m=new HashMap<>();m.put("id",r.getLong("id"));m.put("name",esc(r.getString("full_name")));m.put("email",r.getString("email"));m.put("hash",r.getString("password_hash"));m.put("role",r.getString("role"));return m;}}}
+ public void mood(long uid,String mood,String note)throws SQLException{try(Connection c=Db.get();PreparedStatement p=c.prepareStatement("INSERT INTO mood_checkins(user_id,mood,note) VALUES(?,?,?)")){p.setLong(1,uid);p.setString(2,mood);p.setString(3,note);p.executeUpdate();}}
+ public List<Map<String,Object>> moods(long uid)throws SQLException{return rows("SELECT mood,note,created_at shown FROM mood_checkins WHERE user_id=? ORDER BY created_at DESC LIMIT 8",uid);}
+ public List<Map<String,Object>> interests()throws SQLException{return rows("SELECT id,name FROM interests ORDER BY name");}
+ public List<Map<String,Object>> groups()throws SQLException{return rows("SELECT id,name,description,category FROM groups_list ORDER BY name");}
+ public List<Map<String,Object>> activities()throws SQLException{return rows("SELECT id,title,description,starts_at starts,location FROM activities WHERE starts_at>=NOW() ORDER BY starts_at");}
+ public void join(long uid,long gid)throws SQLException{simple("INSERT IGNORE INTO group_members(group_id,user_id) VALUES(?,?)",gid,uid);}
+ public void registerActivity(long uid,long aid)throws SQLException{simple("INSERT IGNORE INTO activity_participants(activity_id,user_id) VALUES(?,?)",aid,uid);}
+ public void contact(long uid,String n,String ph,String rel)throws SQLException{try(Connection c=Db.get();PreparedStatement p=c.prepareStatement("INSERT INTO trusted_contacts(user_id,name,phone,relationship) VALUES(?,?,?,?)")){p.setLong(1,uid);p.setString(2,n);p.setString(3,ph);p.setString(4,rel);p.executeUpdate();}}
+ public List<Map<String,Object>> contacts(long uid)throws SQLException{return rows("SELECT id,name,phone,relationship FROM trusted_contacts WHERE user_id=?",uid);}
+ public void journey(long uid,String dest,String eta,long contact)throws SQLException{try(Connection c=Db.get();PreparedStatement p=c.prepareStatement("INSERT INTO journeys(user_id,destination,expected_arrival,contact_id) VALUES(?,?,?,?)")){p.setLong(1,uid);p.setString(2,dest);p.setString(3,eta.replace('T',' ')+":00");if(contact>0)p.setLong(4,contact);else p.setNull(4,Types.BIGINT);p.executeUpdate();}}
+ public List<Map<String,Object>> journeys(long uid)throws SQLException{return rows("SELECT id,destination,expected_arrival eta,status FROM journeys WHERE user_id=? ORDER BY started_at DESC",uid);}
+ private void simple(String sql,Object...a)throws SQLException{try(Connection c=Db.get();PreparedStatement p=c.prepareStatement(sql)){for(int i=0;i<a.length;i++)p.setObject(i+1,a[i]);p.executeUpdate();}}
+ private List<Map<String,Object>> rows(String sql,Object...a)throws SQLException{List<Map<String,Object>> out=new ArrayList<>();try(Connection c=Db.get();PreparedStatement p=c.prepareStatement(sql)){for(int i=0;i<a.length;i++)p.setObject(i+1,a[i]);try(ResultSet r=p.executeQuery()){ResultSetMetaData m=r.getMetaData();while(r.next()){Map<String,Object>x=new LinkedHashMap<>();for(int i=1;i<=m.getColumnCount();i++)x.put(m.getColumnLabel(i),show(r.getObject(i)));out.add(x);}}}return out;}
+ public void run(String sql,Object...a)throws SQLException{simple(sql,a);}
+ public List<Map<String,Object>> list(String sql,Object...a)throws SQLException{return rows(sql,a);}
+ static String esc(String s){return s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;").replace("'","&#39;");}
+ static Object show(Object o){if(o instanceof java.sql.Timestamp t)o=t.toLocalDateTime();if(o instanceof java.time.LocalDateTime t)return t.format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm",Locale.ENGLISH));return o instanceof String s?esc(s):o;}
+}
