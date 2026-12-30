@@ -68,9 +68,6 @@ Set `YM_DB_URL`, `YM_DB_USER` and `YM_DB_PASSWORD` as environment variables befo
 
 The Maven build includes the MySQL driver only. The ready-to-run ZIP includes the MariaDB driver only.
 
-## Screenshots
-
-_To be added._
 
 ## Testing status
 
